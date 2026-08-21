@@ -1,6 +1,5 @@
 import flet as ft
 import math
-import os
 import warnings
 warnings.filterwarnings('ignore', category=DeprecationWarning)
 from typing import Any
@@ -11,11 +10,11 @@ plt.rcParams['mathtext.fontset'] = 'cm'
 
 # Importaciones lógicas
 from modules.CalcularConRazonesT import calcular_triangulo, generar_figura_trigonometria, generar_imagen_lados, generar_imagen_razones
-import modules.CalcularFiguraG as cp
-from modules.CalcularFiguraG import generar_figura_geometria, generar_procedimiento_geometria_imagen
+from modules.CalcularFiguraG import calcular_triangulo, generar_figura_geometria, generar_procedimiento_geometria_imagen
 from modules.CalcularLaPendiente import calcular_pendiente, generar_figura_pendiente, generar_procedimiento_pendiente_imagen
 from modules.CalcularIntegral import calcular_integral_definida, generar_figura_integral, generar_procedimiento_integral_imagen
-
+from modules.CalcularIntegralPorPartes import calcular_integral_por_partes, generar_procedimiento_partes_imagen, generar_resultado_partes_imagen
+from modules.CalcularFraccionesParciales import calcular_fracciones_parciales, generar_procedimiento_fracciones_imagen, generar_resultado_fracciones_imagen, generar_figura_fracciones
 def main(page: ft.Page):
     page.title = "Suite Matemática"
     page.theme_mode = ft.ThemeMode.LIGHT
@@ -31,6 +30,7 @@ def main(page: ft.Page):
 
     def format_val(v):
         if v is None: return "N/A"
+        if isinstance(v, str): return v
         if int(v) == v: return str(int(v))
         return f"{v:.2f}"
 
@@ -96,7 +96,7 @@ def main(page: ft.Page):
             padding=20
         )
 
-    def build_steps_list(steps, color="#6366F1"):
+    def build_steps_list(steps, color, step_pad=12):
         controls = []
         for i, step_data in enumerate(steps):
             title = step_data[0]
@@ -132,7 +132,7 @@ def main(page: ft.Page):
             controls.append(
                 ft.Container(
                     content=step_row,
-                    padding=12,
+                    padding=step_pad,
                     bgcolor="#F8FAFC",
                     border_radius=8,
                     border=ft.Border.all(1, "#E2E8F0")
@@ -182,7 +182,7 @@ def main(page: ft.Page):
     def toggle_procedimiento_trig(e):
         if not trig_steps_data: return
         def close_dlg_instance(ev):
-            ev.control.page.pop_dialog()
+            dlg.open = False
             ev.control.page.update()
         dlg = ft.AlertDialog(
             modal=True,
@@ -198,7 +198,8 @@ def main(page: ft.Page):
             actions_alignment=ft.MainAxisAlignment.END,
             shape=ft.RoundedRectangleBorder(radius=16)
         )
-        page.show_dialog(dlg)
+        if dlg not in page.overlay: page.overlay.append(dlg)
+        dlg.open = True
         page.update()
 
     btn_ver_procedimiento_trig = ft.ElevatedButton(
@@ -416,7 +417,7 @@ def main(page: ft.Page):
     def toggle_procedimiento_geo(e):
         if not geo_steps_data: return
         def close_dlg_instance(ev):
-            ev.control.page.pop_dialog()
+            dlg.open = False
             ev.control.page.update()
         dlg = ft.AlertDialog(
             modal=True,
@@ -432,7 +433,8 @@ def main(page: ft.Page):
             actions_alignment=ft.MainAxisAlignment.END,
             shape=ft.RoundedRectangleBorder(radius=16)
         )
-        page.show_dialog(dlg)
+        if dlg not in page.overlay: page.overlay.append(dlg)
+        dlg.open = True
         page.update()
 
     btn_ver_procedimiento_geo = ft.ElevatedButton(
@@ -600,7 +602,7 @@ def main(page: ft.Page):
     def toggle_procedimiento_pend(e):
         if not pend_steps_data: return
         def close_dlg_instance(ev):
-            ev.control.page.pop_dialog()
+            dlg.open = False
             ev.control.page.update()
         dlg = ft.AlertDialog(
             modal=True,
@@ -616,7 +618,8 @@ def main(page: ft.Page):
             actions_alignment=ft.MainAxisAlignment.END,
             shape=ft.RoundedRectangleBorder(radius=16)
         )
-        page.show_dialog(dlg)
+        if dlg not in page.overlay: page.overlay.append(dlg)
+        dlg.open = True
         page.update()
 
     btn_ver_procedimiento_pend = ft.ElevatedButton(
@@ -854,7 +857,7 @@ def main(page: ft.Page):
         if not integral_steps_data: return
         
         def close_dlg_instance(ev):
-            ev.control.page.pop_dialog()
+            dlg.open = False
             ev.control.page.update()
 
         dlg = ft.AlertDialog(
@@ -873,7 +876,8 @@ def main(page: ft.Page):
             actions_alignment=ft.MainAxisAlignment.END,
             shape=ft.RoundedRectangleBorder(radius=16)
         )
-        page.show_dialog(dlg)
+        if dlg not in page.overlay: page.overlay.append(dlg)
+        dlg.open = True
         page.update()
 
     btn_ver_procedimiento = ft.ElevatedButton(
@@ -1041,6 +1045,1012 @@ def main(page: ft.Page):
     )
 
     # ==========================================
+    # VISTA 5: INTEGRACIÓN POR PARTES
+    # ==========================================
+    intp_u = ft.TextField(label="v = (ej. x)", expand=1, focused_border_color="#3B82F6", on_focus=set_foco, **input_style)
+    intp_dv = ft.TextField(label="du = (ej. exp(x))", expand=1, focused_border_color="#3B82F6", on_focus=set_foco, **input_style)
+    intp_error = ft.Text(color=ft.Colors.RED_600, weight=ft.FontWeight.W_500, size=13)
+    
+    intp_chart_container = ft.Container(visible=False, alignment=ft.Alignment(0, 0))
+    intp_res_chart_container = ft.Container(visible=False, alignment=ft.Alignment(0, 0))
+    intp_grafica_container = ft.Container(visible=False, alignment=ft.Alignment(0, 0))
+
+    def abrir_grafica_intp_ampliada(e):
+        if not hasattr(intp_grafica_container, 'data') or not intp_grafica_container.data: return
+        dlg = ft.AlertDialog(
+            modal=True,
+            title=ft.Row([ft.Icon(ft.Icons.SHOW_CHART, color="#2563EB"), ft.Text("Gráfica Interactiva", weight=ft.FontWeight.W_700, size=16, color="#0F172A")], spacing=8),
+            content=ft.Container(
+                width=800, height=500, padding=10,
+                content=ft.InteractiveViewer(
+                    content=ft.Image(src=f"data:image/png;base64,{intp_grafica_container.data}", fit="contain"),
+                    max_scale=5.0, min_scale=0.5, boundary_margin=ft.Margin.all(50)
+                )
+            ),
+            actions=[ft.TextButton("Cerrar", on_click=lambda ev: (setattr(dlg, 'open', False), ev.control.page.update()))],
+            actions_alignment=ft.MainAxisAlignment.END, shape=ft.RoundedRectangleBorder(radius=16)
+        )
+        page.overlay.append(dlg)
+        dlg.open = True
+        page.update()
+
+    btn_interactivo_intp = ft.ElevatedButton(
+        "Ampliar Gráfica", icon=ft.Icons.ZOOM_OUT_MAP, on_click=abrir_grafica_intp_ampliada,
+        visible=False, height=35, bgcolor="#F8FAFC", color="#475569", elevation=0,
+        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=6), side=ft.BorderSide(1, "#E2E8F0"))
+    )
+
+    intp_placeholder_container = ft.Container(
+        content=crear_placeholder(ft.Icons.CALL_SPLIT, "Sin Resultados", "Define v y du a la izquierda para calcular la integral por partes.", ft.Colors.BLUE_400),
+        expand=True,
+        alignment=ft.Alignment(0, 0)
+    )
+    
+    def close_dlg_paso(e):
+        dlg_paso_a_paso.open = False
+        e.control.page.update()
+
+    dlg_paso_a_paso = ft.AlertDialog(
+        modal=True,
+        title=ft.Row([
+            ft.Icon(ft.Icons.RECEIPT_LONG, color="#6366F1"),
+            ft.Text("Procedimiento Paso a Paso", weight=ft.FontWeight.W_700, size=16, color="#0F172A"),
+        ], spacing=8),
+        content=ft.Container(
+            width=550, padding=0,
+            content=ft.Column([intp_chart_container], tight=True, scroll=ft.ScrollMode.AUTO, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            alignment=ft.Alignment(0, 0)
+        ),
+        actions=[
+            ft.TextButton("Cerrar", on_click=close_dlg_paso)
+        ],
+        actions_alignment=ft.MainAxisAlignment.END,
+        shape=ft.RoundedRectangleBorder(radius=16)
+    )
+
+    def abrir_paso_a_paso(e):
+        if dlg_paso_a_paso not in page.overlay: page.overlay.append(dlg_paso_a_paso)
+        dlg_paso_a_paso.open = True
+        page.update()
+
+    btn_paso_a_paso = ft.ElevatedButton(
+        "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
+        on_click=abrir_paso_a_paso,
+        width=465, height=42, bgcolor="#FFFFFF", color="#2563EB",
+        style=ft.ButtonStyle(
+            shape=ft.RoundedRectangleBorder(radius=8),
+            side=ft.BorderSide(1, "#BFDBFE")
+        ),
+        on_hover=set_cursor
+    )
+
+    intp_results_column = ft.Column([
+        ft.Row([
+            ft.Icon(ft.Icons.CHECK_CIRCLE_OUTLINE, color="#2563EB", size=20),
+            ft.Text("RESULTADO FINAL", weight=ft.FontWeight.W_700, color="#64748B", size=12)
+        ]),
+        ft.Divider(color="#F1F5F9", height=8),
+        intp_res_chart_container,
+        ft.Container(height=20),
+        btn_paso_a_paso
+    ], alignment=ft.MainAxisAlignment.START, spacing=6, tight=True, visible=False)
+
+    intp_right_card = ft.Container(
+        content=ft.Column([
+            intp_placeholder_container,
+            intp_results_column
+        ], expand=True, scroll=ft.ScrollMode.AUTO),
+        **panel_style,
+        width=750
+    )
+
+    def calcular_int_partes(e):
+        intp_error.value = ""
+        try:
+            u_str = intp_u.value.strip() if intp_u.value else ""
+            dv_str = intp_dv.value.strip() if intp_dv.value else ""
+            
+            if not u_str or not dv_str:
+                raise ValueError("Ingresa valores válidos para u y dv.")
+                
+            clasificacion_info, pasos, expr, x_sym, resultado_final, resultado_final_expr, _, _ = calcular_integral_por_partes(u_str, dv_str)
+            
+            fig_paso = generar_procedimiento_partes_imagen(clasificacion_info, pasos, expr, x_sym, None, None, None, None)
+            buf_paso = io.BytesIO()
+            fig_paso.savefig(buf_paso, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_paso.seek(0)
+            img_paso_base64 = base64.b64encode(buf_paso.read()).decode("utf-8")
+            plt.close(fig_paso)
+            
+            fig_res = generar_resultado_partes_imagen(expr, resultado_final, x_sym)
+            buf_res = io.BytesIO()
+            fig_res.savefig(buf_res, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_res.seek(0)
+            img_res_base64 = base64.b64encode(buf_res.read()).decode("utf-8")
+            plt.close(fig_res)
+            
+            intp_chart_container.content = ft.Image(src=f"data:image/png;base64,{img_paso_base64}", fit="contain")
+            intp_chart_container.visible = True
+            
+            intp_res_chart_container.content = ft.Image(src=f"data:image/png;base64,{img_res_base64}", fit="contain")
+            intp_res_chart_container.visible = True
+            
+            # Generate the new dynamic graph
+            from CalcularIntegralPorPartes import generar_grafica_partes
+            fig_graf = generar_grafica_partes(expr, resultado_final_expr, x_sym)
+            buf_graf = io.BytesIO()
+            fig_graf.savefig(buf_graf, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_graf.seek(0)
+            img_graf_base64 = base64.b64encode(buf_graf.read()).decode("utf-8")
+            plt.close(fig_graf)
+            
+            intp_grafica_container.content = ft.InteractiveViewer(
+                content=ft.Image(src=f"data:image/png;base64,{img_graf_base64}", fit="contain"),
+                max_scale=5.0, min_scale=0.5, boundary_margin=ft.Margin.all(50)
+            )
+            intp_grafica_container.data = img_graf_base64
+            intp_grafica_container.visible = True
+            btn_interactivo_intp.visible = True
+            
+            intp_placeholder_container.visible = False
+            intp_results_column.visible = True
+            
+        except ValueError as ex:
+            intp_error.value = str(ex)
+            intp_chart_container.visible = False
+            intp_placeholder_container.visible = True
+            intp_results_column.visible = False
+            intp_grafica_container.visible = False
+            btn_interactivo_intp.visible = False
+        except Exception as ex:
+            intp_error.value = f"Error: {str(ex)}"
+            intp_chart_container.visible = False
+            intp_placeholder_container.visible = True
+            intp_results_column.visible = False
+            intp_grafica_container.visible = False
+            btn_interactivo_intp.visible = False
+            
+        page.update()
+
+    def btn_teclado_partes(text, append_val, color_bg="#F8FAFC", font_w=ft.FontWeight.NORMAL, width=45):
+        def on_click(e):
+            tf = estado_teclado["activo"]
+            if not tf: tf = intp_u
+            if text == "DEL": tf.value = (tf.value or "")[:-1]
+            elif text == "C": tf.value = ""
+            else: tf.value = (tf.value or "") + append_val
+            page.update()
+            
+        return ft.ElevatedButton(
+            text, 
+            on_click=on_click, 
+            bgcolor=color_bg, color="#0F172A", 
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=6), padding=0),
+            width=width, height=45, on_hover=set_cursor
+        )
+
+    teclado_virtual_partes = ft.Container(
+        content=ft.Column([
+            ft.Row([btn_teclado_partes("x", "x", "#E2E8F0", ft.FontWeight.BOLD), btn_teclado_partes("sin", "sin("), btn_teclado_partes("cos", "cos("), btn_teclado_partes("tan", "tan("), btn_teclado_partes("π", "pi", "#E2E8F0"), btn_teclado_partes("C", "C", "#FECDD3")], spacing=8),
+            ft.Row([btn_teclado_partes("7", "7"), btn_teclado_partes("8", "8"), btn_teclado_partes("9", "9"), btn_teclado_partes("(", "("), btn_teclado_partes(")", ")"), btn_teclado_partes("DEL", "DEL", "#FECACA")], spacing=8),
+            ft.Row([btn_teclado_partes("4", "4"), btn_teclado_partes("5", "5"), btn_teclado_partes("6", "6"), btn_teclado_partes("*", "*", "#E0E7FF"), btn_teclado_partes("/", "/", "#E0E7FF"), btn_teclado_partes("^", "**", "#E0E7FF")], spacing=8),
+            ft.Row([btn_teclado_partes("1", "1"), btn_teclado_partes("2", "2"), btn_teclado_partes("3", "3"), btn_teclado_partes("+", "+", "#E0E7FF"), btn_teclado_partes("-", "-", "#E0E7FF"), btn_teclado_partes("e", "E", "#E2E8F0")], spacing=8),
+            ft.Row([btn_teclado_partes("0", "0", width=98), btn_teclado_partes(".", "."), btn_teclado_partes(",", ","), btn_teclado_partes("ln", "log("), btn_teclado_partes("√", "sqrt(")], spacing=8),
+        ], spacing=8),
+        padding=15, bgcolor="#FFFFFF", border_radius=12, border=ft.Border.all(1, "#E2E8F0"),
+        visible=False
+    )
+    
+    def toggle_teclado_partes(e):
+        teclado_virtual_partes.visible = not teclado_virtual_partes.visible
+        btn_toggle_teclado_partes.icon = ft.Icons.KEYBOARD_ARROW_UP if teclado_virtual_partes.visible else ft.Icons.KEYBOARD
+        page.update()
+        
+    btn_toggle_teclado_partes = ft.TextButton("Teclado Matemático Inteligente", icon=ft.Icons.KEYBOARD, on_click=toggle_teclado_partes, style=ft.ButtonStyle(color="#2563EB"))
+
+    btn_calcular_partes = ft.ElevatedButton(
+        "Calcular Integral por Partes", icon=ft.Icons.CALCULATE_OUTLINED,
+        on_click=calcular_int_partes, bgcolor="#2563EB", color=ft.Colors.WHITE,
+        height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), expand=1
+    )
+
+    view_integral_partes = ft.Container(
+        content=ft.Column([
+            page_header("Integración por Partes", "Cálculo analítico paso a paso seleccionando u y dv.", ft.Icons.CALL_SPLIT, "#2563EB"),
+            
+            ft.ResponsiveRow([
+                # Columna Izquierda: Entradas
+                ft.Container(
+                    content=ft.Column([
+                        section_title("VALORES PARA LA FÓRMULA", "#1E293B"),
+                        ft.Row([intp_u]),
+                        ft.Row([intp_dv]),
+                        btn_toggle_teclado_partes,
+                        teclado_virtual_partes,
+                        ft.Container(height=10),
+                        ft.Row([btn_calcular_partes]),
+                        intp_error,
+                    ]), 
+                    **panel_style,
+                    col={"sm": 12, "md": 4, "lg": 4},
+                    alignment=ft.Alignment(-1, -1)
+                ),
+                
+                # Columna Derecha: Resultados
+                ft.Container(
+                    content=intp_right_card,
+                    col={"sm": 12, "md": 8, "lg": 8}
+                )
+                
+            ], vertical_alignment=ft.CrossAxisAlignment.START, spacing=30),
+            
+            ft.Container(height=15),
+            
+            ft.Container(
+                content=ft.Column([
+                    intp_grafica_container,
+                    ft.Row([btn_interactivo_intp], alignment=ft.MainAxisAlignment.END)
+                ]), 
+                **panel_style
+            )
+            
+        ], scroll=ft.ScrollMode.HIDDEN),
+        padding=40, expand=True, visible=False, alignment=ft.Alignment(-1, -1)
+    )
+
+    # ==========================================
+    # VISTA 6: FRACCIONES PARCIALES
+    # ==========================================
+    frac_expr = ft.TextField(label="Expresión a Integrar", expand=1, focused_border_color=ft.Colors.BLUE_500, **input_style)
+    frac_error = ft.Text(color=ft.Colors.RED_600, weight=ft.FontWeight.W_500, size=13)
+
+    frac_chart_container = ft.Container(visible=False, alignment=ft.Alignment(0, 0))
+    frac_res_chart_container = ft.Container(visible=False, alignment=ft.Alignment(0, 0))
+    frac_grafica_container = ft.Container(visible=False, alignment=ft.Alignment(0, 0))
+
+    frac_placeholder_container = ft.Container(
+        content=crear_placeholder(ft.Icons.PIE_CHART, "Sin Resultados", "Ingresa la expresión racional a integrar.", ft.Colors.BLUE_400),
+        expand=True,
+        alignment=ft.Alignment(0, 0)
+    )
+    
+    def close_dlg_paso_frac(e):
+        dlg_paso_a_paso_frac.open = False
+        e.control.page.update()
+
+    dlg_paso_a_paso_frac = ft.AlertDialog(
+        modal=True,
+        title=ft.Row([
+            ft.Icon(ft.Icons.RECEIPT_LONG, color="#10B981"),
+            ft.Text("Procedimiento Paso a Paso", weight=ft.FontWeight.W_700, size=16, color="#0F172A"),
+        ], spacing=8),
+        content=ft.Container(
+            width=550, padding=0,
+            content=ft.Column([frac_chart_container], tight=True, scroll=ft.ScrollMode.AUTO, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+            alignment=ft.Alignment(0, 0)
+        ),
+        actions=[
+            ft.TextButton("Cerrar", on_click=close_dlg_paso_frac)
+        ],
+        actions_alignment=ft.MainAxisAlignment.END,
+        shape=ft.RoundedRectangleBorder(radius=16)
+    )
+
+    def abrir_paso_a_paso_frac(e):
+        if dlg_paso_a_paso_frac not in page.overlay: page.overlay.append(dlg_paso_a_paso_frac)
+        dlg_paso_a_paso_frac.open = True
+        page.update()
+
+    btn_paso_a_paso_frac = ft.ElevatedButton(
+        "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
+        on_click=abrir_paso_a_paso_frac,
+        width=465, height=42, bgcolor="#FFFFFF", color="#10B981",
+        style=ft.ButtonStyle(
+            shape=ft.RoundedRectangleBorder(radius=8),
+            side=ft.BorderSide(1, "#A7F3D0")
+        )
+    )
+
+    frac_results_column = ft.Column([
+        ft.Row([
+            ft.Icon(ft.Icons.CHECK_CIRCLE_OUTLINE, color="#10B981", size=20),
+            ft.Text("RESULTADO FINAL", weight=ft.FontWeight.W_700, color="#64748B", size=12)
+        ]),
+        ft.Divider(color="#F1F5F9", height=8),
+        frac_res_chart_container,
+        ft.Container(height=20),
+        btn_paso_a_paso_frac
+    ], alignment=ft.MainAxisAlignment.START, spacing=6, tight=True, visible=False)
+
+    frac_right_card = ft.Container(
+        content=ft.Column([
+            frac_placeholder_container,
+            frac_results_column
+        ], expand=True, scroll=ft.ScrollMode.AUTO),
+        **panel_style,
+        width=750
+    )
+
+    def calcular_int_frac(e):
+        frac_error.value = ""
+        try:
+            expr_str = frac_expr.value.strip() if frac_expr.value else ""
+            
+            if not expr_str:
+                raise ValueError("Ingresa una expresión válida.")
+                
+            pasos, expr, x_sym, resultado_final, _, _, _, _ = calcular_fracciones_parciales(expr_str)
+            
+            fig_paso = generar_procedimiento_fracciones_imagen(pasos, expr, x_sym, None, None, None, None, None)
+            buf_paso = io.BytesIO()
+            fig_paso.savefig(buf_paso, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_paso.seek(0)
+            img_paso_base64 = base64.b64encode(buf_paso.read()).decode("utf-8")
+            plt.close(fig_paso)
+            
+            fig_res = generar_resultado_fracciones_imagen(expr, resultado_final, x_sym)
+            buf_res = io.BytesIO()
+            fig_res.savefig(buf_res, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_res.seek(0)
+            img_res_base64 = base64.b64encode(buf_res.read()).decode("utf-8")
+            plt.close(fig_res)
+            
+            fig_graf = generar_figura_fracciones(expr, x_sym)
+            buf_graf = io.BytesIO()
+            fig_graf.savefig(buf_graf, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_graf.seek(0)
+            img_graf_base64 = base64.b64encode(buf_graf.read()).decode("utf-8")
+            plt.close(fig_graf)
+            
+            frac_chart_container.content = ft.Image(src=f"data:image/png;base64,{img_paso_base64}", fit="contain")
+            frac_chart_container.visible = True
+            
+            frac_res_chart_container.content = ft.Image(src=f"data:image/png;base64,{img_res_base64}", fit="contain")
+            frac_res_chart_container.visible = True
+            
+            frac_grafica_container.content = ft.Image(src=f"data:image/png;base64,{img_graf_base64}", fit="contain")
+            frac_grafica_container.visible = True
+            
+            frac_placeholder_container.visible = False
+            frac_results_column.visible = True
+            
+        except ValueError as ex:
+            frac_error.value = str(ex)
+            frac_chart_container.visible = False
+            frac_placeholder_container.visible = True
+            frac_results_column.visible = False
+        except Exception as ex:
+            frac_error.value = f"Error: {str(ex)}"
+            frac_chart_container.visible = False
+            frac_placeholder_container.visible = True
+            frac_results_column.visible = False
+            
+        page.update()
+
+    def btn_teclado_frac(text: str, append_val: Any, color_bg: Any = "#F8FAFC", font_w: Any = ft.FontWeight.NORMAL, width: str = 45) -> Any:
+        def on_click(e):
+            tf = frac_expr
+            if text == "DEL": tf.value = (tf.value or "")[:-1]
+            elif text == "C": tf.value = ""
+            else: tf.value = (tf.value or "") + append_val
+            page.update()
+            
+        return ft.ElevatedButton(
+            text, 
+            on_click=on_click, 
+            bgcolor=color_bg, color="#0F172A", 
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=6), padding=0),
+            width=width, height=45
+        )
+
+    teclado_virtual_frac = ft.Container(
+        content=ft.Column([
+            ft.Row([btn_teclado_frac("x", "x", "#E2E8F0", ft.FontWeight.BOLD), btn_teclado_frac("sin", "sin("), btn_teclado_frac("cos", "cos("), btn_teclado_frac("tan", "tan("), btn_teclado_frac("π", "pi", "#E2E8F0"), btn_teclado_frac("C", "C", "#FECDD3")], spacing=8),
+            ft.Row([btn_teclado_frac("7", "7"), btn_teclado_frac("8", "8"), btn_teclado_frac("9", "9"), btn_teclado_frac("(", "("), btn_teclado_frac(")", ")"), btn_teclado_frac("DEL", "DEL", "#FECACA")], spacing=8),
+            ft.Row([btn_teclado_frac("4", "4"), btn_teclado_frac("5", "5"), btn_teclado_frac("6", "6"), btn_teclado_frac("*", "*", "#E0E7FF"), btn_teclado_frac("/", "/", "#E0E7FF"), btn_teclado_frac("^", "**", "#E0E7FF")], spacing=8),
+            ft.Row([btn_teclado_frac("1", "1"), btn_teclado_frac("2", "2"), btn_teclado_frac("3", "3"), btn_teclado_frac("+", "+", "#E0E7FF"), btn_teclado_frac("-", "-", "#E0E7FF"), btn_teclado_frac("e", "E", "#E2E8F0")], spacing=8),
+            ft.Row([btn_teclado_frac("0", "0", width=98), btn_teclado_frac(".", "."), btn_teclado_frac(",", ","), btn_teclado_frac("ln", "log("), btn_teclado_frac("√", "sqrt(")], spacing=8),
+        ], spacing=8),
+        padding=15, bgcolor="#FFFFFF", border_radius=12, border=ft.Border.all(1, "#E2E8F0"),
+        visible=False
+    )
+    
+    def toggle_teclado_frac(e):
+        teclado_virtual_frac.visible = not teclado_virtual_frac.visible
+        btn_toggle_teclado_frac.icon = ft.Icons.KEYBOARD_ARROW_UP if teclado_virtual_frac.visible else ft.Icons.KEYBOARD
+        page.update()
+        
+    btn_toggle_teclado_frac = ft.TextButton("Teclado Matemático", icon=ft.Icons.KEYBOARD, on_click=toggle_teclado_frac, style=ft.ButtonStyle(color="#10B981"))
+
+    btn_calcular_frac = ft.ElevatedButton(
+        "Calcular Integral por Fracciones", icon=ft.Icons.CALCULATE_OUTLINED,
+        on_click=calcular_int_frac, bgcolor="#10B981", color=ft.Colors.WHITE,
+        height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), expand=1
+    )
+
+    view_fracciones_parciales = ft.Container(
+        content=ft.Column([
+            page_header("Fracciones Parciales", "Calcula integrales de funciones racionales usando fracciones parciales.", ft.Icons.PIE_CHART, "#10B981"),
+            
+            ft.ResponsiveRow([
+                # Columna Izquierda: Entradas
+                ft.Container(
+                    content=ft.Column([
+                        section_title("FUNCIÓN RACIONAL", "#1E293B"),
+                        ft.Row([frac_expr]),
+                        btn_toggle_teclado_frac,
+                        teclado_virtual_frac,
+                        ft.Container(height=10),
+                        ft.Row([btn_calcular_frac]),
+                        frac_error,
+                    ]), 
+                    **panel_style,
+                    col={"sm": 12, "md": 4, "lg": 4},
+                    alignment=ft.Alignment(-1, -1)
+                ),
+                
+                # Columna Derecha: Resultados
+                ft.Container(
+                    content=frac_right_card,
+                    col={"sm": 12, "md": 8, "lg": 8}
+                )
+                
+            ], vertical_alignment=ft.CrossAxisAlignment.START, spacing=30),
+            
+            ft.Container(height=15),
+            
+            ft.Container(
+                content=ft.Column([
+                    frac_grafica_container
+                ]), 
+                **panel_style
+            )
+            
+        ], scroll=ft.ScrollMode.HIDDEN),
+        padding=40, expand=True, visible=False, alignment=ft.Alignment(-1, -1)
+    )
+
+    # ==========================================
+    # VISTA 7: ÁLGEBRA LINEAL
+    # ==========================================
+    # Inputs Sistema 2x2
+    alg_a1 = ft.TextField(label="x", width=60, focused_border_color="#EA580C", **input_style)
+    alg_signo_1 = ft.Dropdown(options=[ft.dropdown.Option("+"), ft.dropdown.Option("-")], value="+", width=75, content_padding=10, border_color="#CBD5E1", focused_border_color="#EA580C", color="#1E293B", text_size=15)
+    alg_b1 = ft.TextField(label="y", width=60, focused_border_color="#EA580C", **input_style)
+    alg_c1 = ft.TextField(label="", width=60, focused_border_color="#EA580C", **input_style)
+    
+    alg_a2 = ft.TextField(label="x", width=60, focused_border_color="#EA580C", **input_style)
+    alg_signo_2 = ft.Dropdown(options=[ft.dropdown.Option("+"), ft.dropdown.Option("-")], value="+", width=75, content_padding=10, border_color="#CBD5E1", focused_border_color="#EA580C", color="#1E293B", text_size=15)
+    alg_b2 = ft.TextField(label="y", width=60, focused_border_color="#EA580C", **input_style)
+    alg_c2 = ft.TextField(label="", width=60, focused_border_color="#EA580C", **input_style)
+
+    alg_metodo_2x2 = ft.Dropdown(
+        label="Método de Resolución",
+        options=[
+            ft.dropdown.Option("Sustitución"),
+            ft.dropdown.Option("Igualación"),
+            ft.dropdown.Option("Eliminación (Reducción)"),
+            ft.dropdown.Option("Determinantes (Cramer)"),
+        ],
+        width=300, border_color="#CBD5E1", border_radius=8,
+        bgcolor="#FFFFFF", color="#1E293B", focused_border_color="#EA580C"
+    )
+    alg_metodo_2x2.value = "Sustitución"
+
+    alg_error_2x2 = ft.Text(color=ft.Colors.RED_600, weight=ft.FontWeight.W_500, size=13)
+    
+    alg_2x2_grafica_container = ft.Container(visible=False, alignment=ft.Alignment(0, 0), width=1000, height=450)
+    
+    def abrir_interactivo_alg_2x2(e):
+        data = alg_2x2_grafica_container.data
+        if data:
+            # Recrea la gráfica y la muestra interactiva
+            fig = cal_alg.generar_grafica_2x2(data["a1"], data["b1"], data["c1"], data["a2"], data["b2"], data["c2"], data["x"], data["y"])
+            plt.show()
+
+    btn_interactivo_alg_2x2 = ft.ElevatedButton(
+        "Abrir Gráfico Interactivo", icon=ft.Icons.OPEN_IN_NEW,
+        on_click=abrir_interactivo_alg_2x2, visible=False,
+        bgcolor="#EA580C", color=ft.Colors.WHITE
+    )
+    
+    alg_2x2_res_x = ft.Text(size=20, weight=ft.FontWeight.W_800, color="#1E293B", selectable=True)
+    alg_2x2_res_y = ft.Text(size=20, weight=ft.FontWeight.W_800, color="#1E293B", selectable=True)
+
+    alg_2x2_placeholder = ft.Container(
+        content=crear_placeholder(ft.Icons.GRID_4X4, "Esperando Datos", "Ingresa los coeficientes de ambas ecuaciones para resolver el sistema.", ft.Colors.ORANGE_400),
+        expand=True,
+        alignment=ft.Alignment(0, 0)
+    )
+
+    alg_2x2_steps_data = []
+
+    def abrir_paso_alg_2x2(e):
+        try:
+            if not alg_2x2_steps_data: return
+            def close_dlg_instance(ev):
+                dlg.open = False
+                ev.control.page.update()
+                
+            dlg = ft.AlertDialog(
+                modal=True,
+                title=ft.Row([
+                    ft.Icon(ft.Icons.RECEIPT_LONG, color="#EA580C"),
+                    ft.Text("Procedimiento Paso a Paso", weight=ft.FontWeight.W_700, size=16, color="#0F172A"),
+                ], spacing=8),
+                content=ft.Container(
+                    width=550, padding=0,
+                    content=ft.Column([build_steps_list(alg_2x2_steps_data, ft.Colors.ORANGE_600, step_pad=5)], tight=True, scroll=ft.ScrollMode.AUTO)
+                ),
+                actions=[
+                    ft.TextButton("Cerrar", on_click=close_dlg_instance)
+                ],
+                actions_alignment=ft.MainAxisAlignment.END,
+                shape=ft.RoundedRectangleBorder(radius=16)
+            )
+            if dlg not in e.control.page.overlay: e.control.page.overlay.append(dlg)
+            dlg.open = True
+            e.control.page.update()
+        except Exception as ex:
+            alg_error_2x2.value = f"Error abriendo paso a paso: {str(ex)}"
+            e.control.page.update()
+
+    btn_paso_alg_2x2 = ft.ElevatedButton(
+        "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
+        on_click=abrir_paso_alg_2x2,
+        width=465, height=42, bgcolor="#FFFFFF", color="#EA580C",
+        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8), side=ft.BorderSide(1, "#FDBA74"))
+    )
+
+    alg_2x2_results_column = ft.Column([
+        ft.Row([
+            ft.Icon(ft.Icons.CHECK_CIRCLE_OUTLINE, color="#EA580C", size=20),
+            ft.Text("RESULTADO FINAL", weight=ft.FontWeight.W_700, color="#64748B", size=12)
+        ]),
+        ft.Divider(color="#F1F5F9", height=8),
+        ft.Row([alg_2x2_res_x, ft.Text("     "), alg_2x2_res_y]),
+        ft.Container(height=20),
+        btn_paso_alg_2x2
+    ], alignment=ft.MainAxisAlignment.START, spacing=6, tight=True, visible=False)
+
+    alg_2x2_right_card = ft.Container(
+        content=ft.Column([
+            alg_2x2_placeholder,
+            alg_2x2_results_column
+        ], expand=True, scroll=ft.ScrollMode.AUTO),
+        **panel_style,
+        width=750
+    )
+
+    import CalcularAlgebra2x2 as cal_alg
+
+    def calcular_alg_2x2(e):
+        alg_error_2x2.value = ""
+        try:
+            def get_coef(tf):
+                v = tf.value.strip()
+                if not v: raise ValueError(f"Faltan coeficientes por rellenar.")
+                try: return float(v)
+                except ValueError: raise ValueError(f"Entrada inválida. Asegúrate de ingresar números.")
+                
+            a1, b1, c1 = get_coef(alg_a1), get_coef(alg_b1), get_coef(alg_c1)
+            a2, b2, c2 = get_coef(alg_a2), get_coef(alg_b2), get_coef(alg_c2)
+            
+            if alg_signo_1.value == "-": b1 = -b1
+            if alg_signo_2.value == "-": b2 = -b2
+            
+            metodo = alg_metodo_2x2.value
+            if metodo == "Sustitución":
+                x, y, _, latex_pasos = cal_alg.resolver_2x2_sustitucion(a1, b1, c1, a2, b2, c2)
+            elif metodo == "Igualación":
+                x, y, _, latex_pasos = cal_alg.resolver_2x2_igualacion(a1, b1, c1, a2, b2, c2)
+            elif metodo == "Eliminación (Reducción)":
+                x, y, _, latex_pasos = cal_alg.resolver_2x2_eliminacion(a1, b1, c1, a2, b2, c2)
+            else:
+                x, y, _, latex_pasos = cal_alg.resolver_2x2_cramer(a1, b1, c1, a2, b2, c2)
+                
+            alg_2x2_res_x.value = f"x = {format_val(x)}"
+            alg_2x2_res_y.value = f"y = {format_val(y)}"
+
+            fig_paso = cal_alg.generar_procedimiento_2x2_imagen(latex_pasos)
+            buf_paso = io.BytesIO()
+            fig_paso.savefig(buf_paso, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_paso.seek(0)
+            img_paso_base64 = base64.b64encode(buf_paso.read()).decode("utf-8")
+            plt.close(fig_paso)
+
+            alg_2x2_steps_data.clear()
+            alg_2x2_steps_data.extend([("Resolución del Sistema 2x2", None, img_paso_base64)])
+            btn_paso_alg_2x2.disabled = False
+            
+            fig_graf = cal_alg.generar_grafica_2x2(a1, b1, c1, a2, b2, c2, x, y)
+            buf_graf = io.BytesIO()
+            fig_graf.savefig(buf_graf, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_graf.seek(0)
+            img_graf_base64 = base64.b64encode(buf_graf.read()).decode("utf-8")
+            plt.close(fig_graf)
+
+            alg_2x2_grafica_container.content = ft.InteractiveViewer(
+                content=ft.Image(src=f"data:image/png;base64,{img_graf_base64}", fit="contain"),
+                max_scale=5.0,
+                min_scale=0.5,
+                boundary_margin=ft.Margin.all(50)
+            )
+            alg_2x2_grafica_container.data = {"a1": a1, "b1": b1, "c1": c1, "a2": a2, "b2": b2, "c2": c2, "x": x, "y": y}
+            alg_2x2_grafica_container.visible = True
+            btn_interactivo_alg_2x2.visible = True
+
+            alg_2x2_placeholder.visible = False
+            alg_2x2_results_column.visible = True
+
+        except ValueError as ex:
+            alg_error_2x2.value = str(ex)
+            alg_2x2_grafica_container.visible = False
+            btn_interactivo_alg_2x2.visible = False
+            alg_2x2_placeholder.visible = True
+            alg_2x2_results_column.visible = False
+        except Exception as ex:
+            alg_error_2x2.value = f"Error inesperado: {str(ex)}"
+            alg_2x2_steps_data.clear()
+            btn_paso_alg_2x2.disabled = True
+            alg_2x2_grafica_container.visible = False
+            btn_interactivo_alg_2x2.visible = False
+            alg_2x2_placeholder.visible = True
+            alg_2x2_results_column.visible = False
+
+        page.update()
+
+    btn_calcular_alg_2x2 = ft.ElevatedButton(
+        "Calcular Sistema 2x2", icon=ft.Icons.CALCULATE_OUTLINED,
+        on_click=calcular_alg_2x2, bgcolor="#EA580C", color=ft.Colors.WHITE,
+        height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), expand=1
+    )
+
+    alg_2x2_content = ft.Container(
+        content=ft.Column([
+            ft.ResponsiveRow([
+                ft.Container(
+                    content=ft.Column([
+                        section_title("MÉTODO 2x2", "#EA580C"),
+                        alg_metodo_2x2,
+                        ft.Container(height=10),
+                        ft.Text("Ecuación 1", weight=ft.FontWeight.BOLD, color="#64748B", size=13),
+                        ft.Row([alg_a1, alg_signo_1, alg_b1, ft.Text("=", size=18), alg_c1], spacing=5),
+                        ft.Container(height=5),
+                        ft.Text("Ecuación 2", weight=ft.FontWeight.BOLD, color="#64748B", size=13),
+                        ft.Row([alg_a2, alg_signo_2, alg_b2, ft.Text("=", size=18), alg_c2], spacing=5),
+                        ft.Container(height=15),
+                        ft.Row([btn_calcular_alg_2x2]),
+                        alg_error_2x2,
+                    ]), 
+                    **panel_style,
+                    col={"sm": 12, "md": 4, "lg": 4},
+                    alignment=ft.Alignment(-1, -1)
+                ),
+                ft.Container(
+                    content=alg_2x2_right_card,
+                    col={"sm": 12, "md": 8, "lg": 8}
+                )
+            ], vertical_alignment=ft.CrossAxisAlignment.START, spacing=30),
+            
+            ft.Container(height=15),
+            
+            ft.Container(
+                content=ft.Column([
+                    section_title("PLANO CARTESIANO", "#EA580C"),
+                    ft.Text("Usa el scroll para acercar la gráfica, o abre el visor interactivo avanzado.", color="#64748B", size=13),
+                    alg_2x2_grafica_container,
+                    ft.Row([btn_interactivo_alg_2x2], alignment=ft.MainAxisAlignment.END)
+                ]), 
+                **panel_style,
+                width=float("inf")
+            )
+        ]),
+        expand=True
+    )
+
+    alg3_a1 = ft.TextField(label="x", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_signo_b1 = ft.Dropdown(options=[ft.dropdown.Option("+"), ft.dropdown.Option("-")], value="+", width=75, content_padding=10, border_color="#CBD5E1", focused_border_color="#EA580C", color="#1E293B", text_size=15)
+    alg3_b1 = ft.TextField(label="y", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_signo_c1 = ft.Dropdown(options=[ft.dropdown.Option("+"), ft.dropdown.Option("-")], value="+", width=75, content_padding=10, border_color="#CBD5E1", focused_border_color="#EA580C", color="#1E293B", text_size=15)
+    alg3_c1 = ft.TextField(label="z", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_d1 = ft.TextField(label="", width=60, focused_border_color="#EA580C", **input_style)
+
+    alg3_a2 = ft.TextField(label="x", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_signo_b2 = ft.Dropdown(options=[ft.dropdown.Option("+"), ft.dropdown.Option("-")], value="+", width=75, content_padding=10, border_color="#CBD5E1", focused_border_color="#EA580C", color="#1E293B", text_size=15)
+    alg3_b2 = ft.TextField(label="y", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_signo_c2 = ft.Dropdown(options=[ft.dropdown.Option("+"), ft.dropdown.Option("-")], value="+", width=75, content_padding=10, border_color="#CBD5E1", focused_border_color="#EA580C", color="#1E293B", text_size=15)
+    alg3_c2 = ft.TextField(label="z", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_d2 = ft.TextField(label="", width=60, focused_border_color="#EA580C", **input_style)
+
+    alg3_a3 = ft.TextField(label="x", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_signo_b3 = ft.Dropdown(options=[ft.dropdown.Option("+"), ft.dropdown.Option("-")], value="+", width=75, content_padding=10, border_color="#CBD5E1", focused_border_color="#EA580C", color="#1E293B", text_size=15)
+    alg3_b3 = ft.TextField(label="y", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_signo_c3 = ft.Dropdown(options=[ft.dropdown.Option("+"), ft.dropdown.Option("-")], value="+", width=75, content_padding=10, border_color="#CBD5E1", focused_border_color="#EA580C", color="#1E293B", text_size=15)
+    alg3_c3 = ft.TextField(label="z", width=60, focused_border_color="#EA580C", **input_style)
+    alg3_d3 = ft.TextField(label="", width=60, focused_border_color="#EA580C", **input_style)
+
+    alg_metodo_3x3 = ft.Dropdown(
+        label="Método de Resolución",
+        options=[
+            ft.dropdown.Option("Determinantes (Cramer)"),
+            ft.dropdown.Option("Sustitución"),
+            ft.dropdown.Option("Igualación"),
+            ft.dropdown.Option("Eliminación (Reducción)"),
+        ],
+        width=300, border_color="#CBD5E1", border_radius=8,
+        bgcolor="#FFFFFF", color="#1E293B", focused_border_color="#EA580C"
+    )
+    alg_metodo_3x3.value = "Determinantes (Cramer)"
+
+    alg_error_3x3 = ft.Text(color=ft.Colors.RED_600, weight=ft.FontWeight.W_500, size=13)
+    
+    alg_3x3_grafica_container = ft.Container(visible=False, alignment=ft.Alignment(0, 0), width=1000, height=450)
+    
+    def abrir_interactivo_alg_3x3(e):
+        data = alg_3x3_grafica_container.data
+        if data:
+            fig = cal_alg3.generar_grafica_3x3(
+                data["a1"], data["b1"], data["c1"], data["d1"],
+                data["a2"], data["b2"], data["c2"], data["d2"],
+                data["a3"], data["b3"], data["c3"], data["d3"],
+                data["x"], data["y"], data["z"]
+            )
+            plt.show()
+
+    btn_interactivo_alg_3x3 = ft.ElevatedButton(
+        "Abrir Gráfico Interactivo 3D", icon=ft.Icons.OPEN_IN_NEW,
+        on_click=abrir_interactivo_alg_3x3, visible=False,
+        bgcolor="#EA580C", color=ft.Colors.WHITE
+    )
+    
+    alg_3x3_res_x = ft.Text(size=18, weight=ft.FontWeight.W_800, color="#1E293B", selectable=True)
+    alg_3x3_res_y = ft.Text(size=18, weight=ft.FontWeight.W_800, color="#1E293B", selectable=True)
+    alg_3x3_res_z = ft.Text(size=18, weight=ft.FontWeight.W_800, color="#1E293B", selectable=True)
+
+    alg_3x3_placeholder = ft.Container(
+        content=crear_placeholder(ft.Icons.GRID_3X3, "Esperando Datos", "Ingresa los coeficientes para resolver el sistema 3x3 por Cramer.", ft.Colors.ORANGE_400),
+        expand=True,
+        alignment=ft.Alignment(0, 0)
+    )
+
+    alg_3x3_steps_data = []
+
+    def abrir_paso_alg_3x3(e):
+        try:
+            if not alg_3x3_steps_data: return
+            def close_dlg_instance(ev):
+                dlg.open = False
+                ev.control.page.update()
+                
+            dlg = ft.AlertDialog(
+                modal=True,
+                title=ft.Row([
+                    ft.Icon(ft.Icons.RECEIPT_LONG, color="#EA580C"),
+                    ft.Text("Procedimiento Paso a Paso (Cramer)", weight=ft.FontWeight.W_700, size=16, color="#0F172A"),
+                ], spacing=8),
+                content=ft.Container(
+                    width=550, padding=ft.padding.Padding(0, 0, 0, 15),
+                    content=ft.Column([build_steps_list(alg_3x3_steps_data, ft.Colors.ORANGE_600, step_pad=5)], tight=True, scroll=ft.ScrollMode.AUTO)
+                ),
+                actions=[
+                    ft.TextButton("Cerrar", on_click=close_dlg_instance)
+                ],
+                actions_alignment=ft.MainAxisAlignment.END,
+                shape=ft.RoundedRectangleBorder(radius=16)
+            )
+            if dlg not in e.control.page.overlay: e.control.page.overlay.append(dlg)
+            dlg.open = True
+            e.control.page.update()
+        except Exception as ex:
+            alg_error_3x3.value = f"Error abriendo paso a paso: {str(ex)}"
+            e.control.page.update()
+
+    btn_paso_alg_3x3 = ft.ElevatedButton(
+        "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
+        on_click=abrir_paso_alg_3x3,
+        width=340, height=42, bgcolor="#FFFFFF", color="#EA580C",
+        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8), side=ft.BorderSide(1, "#FDBA74"))
+    )
+
+    alg_3x3_results_column = ft.Column([
+        ft.Row([
+            ft.Icon(ft.Icons.CHECK_CIRCLE_OUTLINE, color="#EA580C", size=20),
+            ft.Text("RESULTADO FINAL", weight=ft.FontWeight.W_700, color="#64748B", size=12)
+        ]),
+        ft.Divider(color="#F1F5F9", height=8),
+        ft.Row([alg_3x3_res_x, ft.Text("   "), alg_3x3_res_y, ft.Text("   "), alg_3x3_res_z]),
+        ft.Container(height=20),
+        ft.Row([btn_paso_alg_3x3], alignment=ft.MainAxisAlignment.CENTER)
+    ], alignment=ft.MainAxisAlignment.START, spacing=6, tight=True, visible=False)
+
+    alg_3x3_right_card = ft.Container(
+        content=ft.Column([
+            alg_3x3_placeholder,
+            alg_3x3_results_column
+        ], expand=True, scroll=ft.ScrollMode.AUTO),
+        **panel_style,
+        width=750
+    )
+
+    import CalcularAlgebra3x3 as cal_alg3
+
+    def calcular_alg_3x3(e):
+        alg_error_3x3.value = ""
+        try:
+            def get_coef(tf):
+                v = tf.value.strip()
+                if not v: raise ValueError(f"Faltan coeficientes por rellenar.")
+                try: return float(v)
+                except ValueError: raise ValueError(f"Entrada inválida. Asegúrate de ingresar números.")
+                
+            a1, b1, c1, d1 = get_coef(alg3_a1), get_coef(alg3_b1), get_coef(alg3_c1), get_coef(alg3_d1)
+            a2, b2, c2, d2 = get_coef(alg3_a2), get_coef(alg3_b2), get_coef(alg3_c2), get_coef(alg3_d2)
+            a3, b3, c3, d3 = get_coef(alg3_a3), get_coef(alg3_b3), get_coef(alg3_c3), get_coef(alg3_d3)
+            
+            if alg3_signo_b1.value == "-": b1 = -b1
+            if alg3_signo_c1.value == "-": c1 = -c1
+            
+            if alg3_signo_b2.value == "-": b2 = -b2
+            if alg3_signo_c2.value == "-": c2 = -c2
+            
+            if alg3_signo_b3.value == "-": b3 = -b3
+            if alg3_signo_c3.value == "-": c3 = -c3
+            
+            metodo_3x3 = alg_metodo_3x3.value
+            if metodo_3x3 == "Sustitución":
+                x, y, z, latex_pasos = cal_alg3.resolver_3x3_sustitucion(a1, b1, c1, d1, a2, b2, c2, d2, a3, b3, c3, d3)
+            elif metodo_3x3 == "Igualación":
+                x, y, z, latex_pasos = cal_alg3.resolver_3x3_igualacion(a1, b1, c1, d1, a2, b2, c2, d2, a3, b3, c3, d3)
+            elif metodo_3x3 == "Eliminación (Reducción)":
+                x, y, z, latex_pasos = cal_alg3.resolver_3x3_eliminacion(a1, b1, c1, d1, a2, b2, c2, d2, a3, b3, c3, d3)
+            else:
+                x, y, z, latex_pasos = cal_alg3.resolver_3x3_cramer(a1, b1, c1, d1, a2, b2, c2, d2, a3, b3, c3, d3)
+                
+            alg_3x3_res_x.value = f"x = {format_val(x)}"
+            alg_3x3_res_y.value = f"y = {format_val(y)}"
+            alg_3x3_res_z.value = f"z = {format_val(z)}"
+
+            fig_paso = cal_alg3.generar_procedimiento_3x3_imagen(latex_pasos)
+            buf_paso = io.BytesIO()
+            fig_paso.savefig(buf_paso, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_paso.seek(0)
+            img_paso_base64 = base64.b64encode(buf_paso.read()).decode("utf-8")
+            plt.close(fig_paso)
+
+            alg_3x3_steps_data.clear()
+            alg_3x3_steps_data.extend([("Resolución del Sistema 3x3", None, img_paso_base64)])
+            btn_paso_alg_3x3.disabled = False
+            
+            fig_graf = cal_alg3.generar_grafica_3x3(a1, b1, c1, d1, a2, b2, c2, d2, a3, b3, c3, d3, x, y, z)
+            buf_graf = io.BytesIO()
+            fig_graf.savefig(buf_graf, format="png", bbox_inches='tight', transparent=True, dpi=300)
+            buf_graf.seek(0)
+            img_graf_base64 = base64.b64encode(buf_graf.read()).decode("utf-8")
+            plt.close(fig_graf)
+
+            alg_3x3_grafica_container.content = ft.InteractiveViewer(
+                content=ft.Image(src=f"data:image/png;base64,{img_graf_base64}", fit="contain"),
+                max_scale=5.0,
+                min_scale=0.5,
+                boundary_margin=ft.Margin.all(50)
+            )
+            alg_3x3_grafica_container.data = {
+                "a1": a1, "b1": b1, "c1": c1, "d1": d1,
+                "a2": a2, "b2": b2, "c2": c2, "d2": d2,
+                "a3": a3, "b3": b3, "c3": c3, "d3": d3,
+                "x": x, "y": y, "z": z
+            }
+            alg_3x3_grafica_container.visible = True
+            btn_interactivo_alg_3x3.visible = True
+            
+            alg_3x3_placeholder.visible = False
+            alg_3x3_results_column.visible = True
+
+        except ValueError as ex:
+            alg_error_3x3.value = str(ex)
+            alg_3x3_grafica_container.visible = False
+            btn_interactivo_alg_3x3.visible = False
+            alg_3x3_placeholder.visible = True
+            alg_3x3_results_column.visible = False
+        except Exception as ex:
+            alg_error_3x3.value = f"Error inesperado: {str(ex)}"
+            alg_3x3_steps_data.clear()
+            btn_paso_alg_3x3.disabled = True
+            alg_3x3_grafica_container.visible = False
+            btn_interactivo_alg_3x3.visible = False
+            alg_3x3_placeholder.visible = True
+            alg_3x3_results_column.visible = False
+
+        page.update()
+
+    btn_calcular_alg_3x3 = ft.ElevatedButton(
+        "Calcular Sistema 3x3", icon=ft.Icons.CALCULATE_OUTLINED,
+        on_click=calcular_alg_3x3, bgcolor="#EA580C", color=ft.Colors.WHITE,
+        height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), expand=1
+    )
+    ##Para generar el grafico del sistema 3x3
+    
+    
+    alg_3x3_content = ft.Container(
+        content=ft.Column([
+            ft.ResponsiveRow([
+                ft.Container(
+                    content=ft.Column([
+                        section_title("MÉTODO 3x3", "#EA580C"),
+                        alg_metodo_3x3,
+                        ft.Container(height=10),
+                        ft.Text("Ecuación 1", weight=ft.FontWeight.BOLD, color="#64748B", size=13),
+                        ft.Row([alg3_a1, alg3_signo_b1, alg3_b1, alg3_signo_c1, alg3_c1, ft.Text("=", size=18), alg3_d1], spacing=5),
+                        ft.Container(height=5),
+                        ft.Text("Ecuación 2", weight=ft.FontWeight.BOLD, color="#64748B", size=13),
+                        ft.Row([alg3_a2, alg3_signo_b2, alg3_b2, alg3_signo_c2, alg3_c2, ft.Text("=", size=18), alg3_d2], spacing=5),
+                        ft.Container(height=5),
+                        ft.Text("Ecuación 3", weight=ft.FontWeight.BOLD, color="#64748B", size=13),
+                        ft.Row([alg3_a3, alg3_signo_b3, alg3_b3, alg3_signo_c3, alg3_c3, ft.Text("=", size=18), alg3_d3], spacing=5),
+                        ft.Container(height=15),
+                        ft.Row([btn_calcular_alg_3x3]),
+                        alg_error_3x3,
+                    ]), 
+                    **panel_style,
+                    col={"sm": 12, "md": 6, "lg": 6},
+                    alignment=ft.Alignment(-1, -1)
+                ),
+                ft.Container(
+                    content=alg_3x3_right_card,
+                    col={"sm": 12, "md": 6, "lg": 6}
+                )
+            ], vertical_alignment=ft.CrossAxisAlignment.START, spacing=30),
+            
+            ft.Container(height=15),
+            
+            ft.Container(
+                content=ft.Column([
+                    section_title("PLANO CARTESIANO 3D", "#EA580C"),
+                    ft.Text("Visualización de la intersección de los tres planos en el espacio.", color="#64748B", size=13),
+                    alg_3x3_grafica_container,
+                    ft.Row([btn_interactivo_alg_3x3], alignment=ft.MainAxisAlignment.END)
+                ]), 
+                **panel_style
+            )
+        ]),
+        expand=True,
+        visible=False
+    )
+
+    def select_2x2(e):
+        alg_2x2_content.visible = True
+        alg_3x3_content.visible = False
+        btn_alg_2x2.bgcolor = "#EA580C"
+        btn_alg_2x2.color = ft.Colors.WHITE
+        btn_alg_3x3.bgcolor = "#F1F5F9"
+        btn_alg_3x3.color = "#64748B"
+        page.update()
+
+    def select_3x3(e):
+        alg_2x2_content.visible = False
+        alg_3x3_content.visible = True
+        btn_alg_3x3.bgcolor = "#EA580C"
+        btn_alg_3x3.color = ft.Colors.WHITE
+        btn_alg_2x2.bgcolor = "#F1F5F9"
+        btn_alg_2x2.color = "#64748B"
+        page.update()
+
+    btn_alg_2x2 = ft.ElevatedButton("Método 2x2", icon=ft.Icons.LOOKS_TWO, on_click=select_2x2, bgcolor="#EA580C", color=ft.Colors.WHITE, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), height=45)
+    btn_alg_3x3 = ft.ElevatedButton("Método 3x3", icon=ft.Icons.LOOKS_3, on_click=select_3x3, bgcolor="#F1F5F9", color="#64748B", style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), height=45)
+
+    view_algebra = ft.Container(
+        content=ft.Column([
+            page_header("Álgebra Lineal", "Resolución de sistemas de ecuaciones lineales.", ft.Icons.ACCOUNT_TREE, "#EA580C"),
+            ft.Row([btn_alg_2x2, btn_alg_3x3], spacing=15),
+            ft.Divider(color="transparent", height=10),
+            alg_2x2_content,
+            alg_3x3_content
+        ], expand=True, scroll=ft.ScrollMode.HIDDEN),
+        padding=40, expand=True, visible=False, alignment=ft.Alignment(-1, -1)
+    )
+
+    # ==========================================
     # NAVEGACIÓN Y LAYOUT GENERAL
     # ==========================================
     def on_nav_change(e):
@@ -1049,6 +2059,9 @@ def main(page: ft.Page):
         view_figuras.visible = (idx == 1)
         view_pendiente.visible = (idx == 2)
         view_integral.visible = (idx == 3)
+        view_integral_partes.visible = (idx == 4)
+        view_fracciones_parciales.visible = (idx == 5)
+        view_algebra.visible = (idx == 6)
         page.update()
 
     nav_rail = ft.NavigationRail(
@@ -1064,6 +2077,9 @@ def main(page: ft.Page):
             ft.NavigationRailDestination(icon=ft.Icons.SHAPE_LINE, label="Geometría"),
             ft.NavigationRailDestination(icon=ft.Icons.SHOW_CHART, label="Pendiente"),
             ft.NavigationRailDestination(icon=ft.Icons.AREA_CHART, label="Integrales"),
+            ft.NavigationRailDestination(icon=ft.Icons.CALL_SPLIT, label="Int. por Partes"),
+            ft.NavigationRailDestination(icon=ft.Icons.PIE_CHART, label="Fracciones Parc."),
+            ft.NavigationRailDestination(icon=ft.Icons.ACCOUNT_TREE, label="Álgebra Lineal"),
         ],
         on_change=on_nav_change
     )
@@ -1076,7 +2092,10 @@ def main(page: ft.Page):
                 view_trigonometria,
                 view_figuras,
                 view_pendiente,
-                view_integral
+                view_integral,
+                view_integral_partes,
+                view_fracciones_parciales,
+                view_algebra
             ],
             expand=True,
             spacing=0
@@ -1084,5 +2103,4 @@ def main(page: ft.Page):
     )
 
 if __name__ == '__main__':
-    puerto = int(os.environ.get("PORT", 8550))
-    ft.app(target=main, host="0.0.0.0", port=puerto, view=ft.AppView.WEB_BROWSER)
+    ft.run(main)

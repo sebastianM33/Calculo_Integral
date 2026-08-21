@@ -1,28 +1,22 @@
-# 🧮 Math Suite (Suite Matemática Interactiva)
+# 🧮 Math Suite (Tu Ayudante Matemático)
 
-¡Bienvenido a Math Suite! Una potente aplicación matemática construida en Python que permite resolver, graficar y ver el procedimiento paso a paso de problemas de cálculo, analíticos, geométricos y trigonométricos.
+¡Bienvenido a Math Suite! Una aplicación amigable diseñada para ayudarte a resolver y entender tus problemas de matemáticas paso a paso. No solo te da el resultado final, sino que te explica el procedimiento como un profesor y te muestra gráficas visuales para que entiendas de dónde sale cada número.
 
-## ✨ Funcionalidades Principales
+## ✨ ¿Para qué sirve y cómo te ayuda?
 
-### 1. ∫ Cálculo de Integrales Definidas
-- Motor matemático simbólico avanzado impulsado por `SymPy`.
-- Soporte para detección de cualquier variable en tu función matemática (`x`, `y`, `z`, `t`, etc.).
-- Resultados dobles: Resultado algebraico exacto (en fracciones reales) y resultado aproximado decimal.
-- **Modo Profesor:** Genera una visualización del **procedimiento paso a paso** renderizado en LaTeX, mostrando la sustitución de límites y resolución aritmética de la integral.
-- **Modo Gráfico:** Sombreado interactivo del área bajo la curva con el motor de `Matplotlib`.
+Math Suite está pensada para ser tu compañero de estudio. Sirve para comprobar tus tareas, estudiar para tus exámenes y visualizar problemas difíciles de forma sencilla. Incluye todas estas herramientas:
 
-### 2. 📈 Cálculo de Pendientes
-- Encuentra la pendiente de una recta ($m$) ingresando únicamente dos puntos coordenados en el plano: $A(x_1, y_1)$ y $B(x_2, y_2)$.
-- Incluye el desarrollo paso a paso aplicando la fórmula de la pendiente y grafica la interpolación de la recta con capacidad de hacer *zoom* y paneo dinámico.
+### 1. 📐 Geometría y Trigonometría
+- **Figuras Básicas:** Calcula fácilmente el área y el perímetro de cuadrados, círculos, triángulos y polígonos, dibujando la figura con tus medidas reales.
+- **Triángulos Rectángulos:** Si solo conoces dos datos de un triángulo (por ejemplo, un lado y un ángulo), la aplicación descubrirá todas las demás medidas por ti y dibujará el triángulo a escala.
 
-### 3. 📐 Simulador Trigonométrico
-- Resolución instantánea de triángulos rectángulos. Solo necesitas ingresar **2 valores conocidos** (ángulo, catetos o hipotenusa).
-- Cálculo automático y derivación geométrica de las 6 razones trigonométricas principales (Seno, Coseno, Tangente, Cosecante, Secante, Cotangente).
-- Dibujo a escala del triángulo resultante.
+### 2. 📈 Álgebra y Ecuaciones
+- **Sistemas de Ecuaciones (2x2 y 3x3):** Resuelve problemas con 2 o 3 incógnitas o letras. Te muestra todo el procedimiento usando los métodos clásicos de la escuela (Regla de Cramer, Sustitución, Igualación o Reducción) y grafica las líneas para que veas exactamente dónde se cruzan.
+- **Pendientes de una Recta:** Ingresa dos puntos de un plano y descubre qué tan inclinada está la línea que los une, viendo la recta en una gráfica.
 
-### 4. 🟩 Geometría Clásica
-- Calculadora de Área y Perímetro optimizada para: Cuadrados, Rectángulos, Círculos, Triángulos y Polígonos Regulares (con ingreso de número de lados variables).
-- Representación gráfica visual de las medidas ingresadas.
+### 3. ∫ Cálculo e Integrales
+- **Integrales Básicas (Área bajo la curva):** Resuelve la integral y te muestra la zona sombreada en la gráfica.
+- **Integrales Avanzadas:** Si tienes ejercicios difíciles, la aplicación te muestra el paso a paso para resolver integrales por **Partes** o por **Fracciones Parciales**, graficando tus resultados para que puedas compararlos.
 
 ---
 
@@ -65,4 +59,4 @@ python interfaz.py
 ```
 
 ---
-*¡Disfruta aprendiendo, validando y resolviendo matemáticas a máxima velocidad!* 🚀
+*¡Disfruta aprendiendo, validando y resolviendo matemáticas!* 🚀

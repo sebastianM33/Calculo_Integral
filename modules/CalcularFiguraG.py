@@ -237,7 +237,7 @@ def generar_procedimiento_geometria_imagen(tipo, valores, a, p):
         texto += r"$\mathbf{Apotema\;y\;Area:}$" + "\n"
         texto += r"$ap = \frac{L}{2 \cdot \tan(\frac{\pi}{n})}$" + "\n"
         texto += r"$A = \frac{P \cdot ap}{2}$" + "\n"
-        texto += f"$A \approx {a:.4g}$"
+        texto += rf"$A \approx {a:.4g}$"
         
     ax.text(0.02, 0.98, texto, fontsize=14, va='top', ha='left', color='#1E293B', linespacing=1.6)
     
