@@ -1622,7 +1622,7 @@ def main(page: ft.Page):
         width=750
     )
 
-    import CalcularAlgebra2x2 as cal_alg
+    import modules.CalcularAlgebra2x2 as cal_alg
 
     def calcular_alg_2x2(e):
         alg_error_2x2.value = ""
@@ -1873,7 +1873,7 @@ def main(page: ft.Page):
         width=750
     )
 
-    import CalcularAlgebra3x3 as cal_alg3
+    import modules.CalcularAlgebra3x3 as cal_alg3
 
     def calcular_alg_3x3(e):
         alg_error_3x3.value = ""
