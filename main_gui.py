@@ -10,7 +10,8 @@ plt.rcParams['mathtext.fontset'] = 'cm'
 
 # Importaciones lógicas
 from modules.CalcularConRazonesT import calcular_triangulo, generar_figura_trigonometria, generar_imagen_lados, generar_imagen_razones
-from modules.CalcularFiguraG import calcular_triangulo, generar_figura_geometria, generar_procedimiento_geometria_imagen
+import modules.CalcularFiguraG as cp
+from modules.CalcularFiguraG import generar_figura_geometria, generar_procedimiento_geometria_imagen
 from modules.CalcularLaPendiente import calcular_pendiente, generar_figura_pendiente, generar_procedimiento_pendiente_imagen
 from modules.CalcularIntegral import calcular_integral_definida, generar_figura_integral, generar_procedimiento_integral_imagen
 from modules.CalcularIntegralPorPartes import calcular_integral_por_partes, generar_procedimiento_partes_imagen, generar_resultado_partes_imagen
