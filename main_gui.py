@@ -14,14 +14,14 @@ import modules.CalcularFiguraG as cp
 from modules.CalcularFiguraG import generar_figura_geometria, generar_procedimiento_geometria_imagen
 from modules.CalcularLaPendiente import calcular_pendiente, generar_figura_pendiente, generar_procedimiento_pendiente_imagen
 from modules.CalcularIntegral import calcular_integral_definida, generar_figura_integral, generar_procedimiento_integral_imagen
-from modules.CalcularIntegralPorPartes import calcular_integral_por_partes, generar_procedimiento_partes_imagen, generar_resultado_partes_imagen
+from modules.CalcularIntegralPorPartes import calcular_integral_por_partes, generar_procedimiento_partes_imagen, generar_resultado_partes_imagen, generar_grafica_partes
 from modules.CalcularFraccionesParciales import calcular_fracciones_parciales, generar_procedimiento_fracciones_imagen, generar_resultado_fracciones_imagen, generar_figura_fracciones
 def main(page: ft.Page):
     page.title = "Suite Matemática"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.bgcolor = "#F8FAFC"
-    page.window_width = 1350
-    page.window_height = 900
+    page.window.width = 1350
+    page.window.height = 900
     page.padding = 0
 
     integral_steps_data = []
@@ -53,7 +53,7 @@ def main(page: ft.Page):
         "border": ft.Border.all(1, "#E2E8F0"),
         "shadow": ft.BoxShadow(
             spread_radius=0, blur_radius=15, 
-            color=ft.colors.with_opacity(0.04, ft.Colors.BLACK) if hasattr(ft, 'colors') else ft.Colors.with_opacity(0.04, ft.Colors.BLACK), 
+            color=ft.Colors.with_opacity(0.04, ft.Colors.BLACK),
             offset=ft.Offset(0, 4)
         )
     }
@@ -203,7 +203,7 @@ def main(page: ft.Page):
         dlg.open = True
         page.update()
 
-    btn_ver_procedimiento_trig = ft.ElevatedButton(
+    btn_ver_procedimiento_trig = ft.Button(
         "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
         on_click=toggle_procedimiento_trig, disabled=True,
         width=465, height=42, bgcolor="#FFFFFF", color="#2563EB",
@@ -321,7 +321,7 @@ def main(page: ft.Page):
                         ft.Row([trig_co, trig_ca], spacing=20),
                         ft.Container(height=10),
                         ft.Row([
-                            ft.ElevatedButton("Calcular", icon=ft.Icons.CALCULATE, on_click=calcular_trig, bgcolor=ft.Colors.BLUE_600, color=ft.Colors.WHITE, height=45, expand=1),
+                            ft.Button("Calcular", icon=ft.Icons.CALCULATE, on_click=calcular_trig, bgcolor=ft.Colors.BLUE_600, color=ft.Colors.WHITE, height=45, expand=1),
                             ft.OutlinedButton("Limpiar", icon=ft.Icons.CLEANING_SERVICES, on_click=limpiar_trig, height=45, expand=1)
                         ]),
                         trig_error,
@@ -440,7 +440,7 @@ def main(page: ft.Page):
         dlg.open = True
         page.update()
 
-    btn_ver_procedimiento_geo = ft.ElevatedButton(
+    btn_ver_procedimiento_geo = ft.Button(
         "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
         on_click=toggle_procedimiento_geo, disabled=True,
         width=465, height=42, bgcolor="#FFFFFF", color="#16A34A",
@@ -567,9 +567,9 @@ def main(page: ft.Page):
                     content=ft.Column([
                         section_title("SELECCIÓN Y DATOS", ft.Colors.GREEN_700),
                         figura_dropdown,
-                        ft.Container(content=fig_inputs, padding=ft.Padding.only(top=10, bottom=15) if hasattr(ft, 'Padding') else 10),
+                        ft.Container(content=fig_inputs, padding=ft.Padding.only(top=10, bottom=15)),
                         ft.Row([
-                            ft.ElevatedButton("Calcular Figura", icon=ft.Icons.CALCULATE, on_click=calcular_figura, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE, height=45, expand=1)
+                            ft.Button("Calcular Figura", icon=ft.Icons.CALCULATE, on_click=calcular_figura, bgcolor=ft.Colors.GREEN_600, color=ft.Colors.WHITE, height=45, expand=1)
                         ]),
                         fig_error,
                     ]),
@@ -625,7 +625,7 @@ def main(page: ft.Page):
         dlg.open = True
         page.update()
 
-    btn_ver_procedimiento_pend = ft.ElevatedButton(
+    btn_ver_procedimiento_pend = ft.Button(
         "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
         on_click=toggle_procedimiento_pend, disabled=True,
         width=465, height=42, bgcolor="#FFFFFF", color="#9333EA",
@@ -659,7 +659,7 @@ def main(page: ft.Page):
             fig = generar_figura_pendiente(data["x1"], data["y1"], data["x2"], data["y2"], data["m"])
             plt.show()
 
-    btn_interactivo_pend = ft.ElevatedButton(
+    btn_interactivo_pend = ft.Button(
         "Abrir Gráfico Interactivo", icon=ft.Icons.OPEN_IN_NEW,
         on_click=abrir_interactivo_pend, visible=False,
         bgcolor=ft.Colors.PURPLE_800, color=ft.Colors.WHITE
@@ -745,7 +745,7 @@ def main(page: ft.Page):
                         ft.Row([pend_x2, pend_y2], spacing=20),
                         ft.Container(height=10),
                         ft.Row([
-                            ft.ElevatedButton("Calcular Recta", icon=ft.Icons.SHOW_CHART, on_click=calcular_pend, bgcolor=ft.Colors.PURPLE_600, color=ft.Colors.WHITE, height=45, expand=1)
+                            ft.Button("Calcular Recta", icon=ft.Icons.SHOW_CHART, on_click=calcular_pend, bgcolor=ft.Colors.PURPLE_600, color=ft.Colors.WHITE, height=45, expand=1)
                         ]),
                         pend_error,
                     ]),
@@ -804,7 +804,7 @@ def main(page: ft.Page):
             fig = generar_figura_integral(data["func_str"], data["a_val"], data["b_val"], data["area_num"])
             plt.show()
 
-    btn_interactivo_int = ft.ElevatedButton(
+    btn_interactivo_int = ft.Button(
         "Abrir Gráfico Interactivo", icon=ft.Icons.OPEN_IN_NEW,
         on_click=abrir_interactivo_int, visible=False,
         bgcolor="#1E293B", color=ft.Colors.WHITE
@@ -829,7 +829,7 @@ def main(page: ft.Page):
             else: tf.value = (tf.value or "") + append_val
             page.update()
             
-        return ft.ElevatedButton(
+        return ft.Button(
             text, 
             on_click=on_click, 
             bgcolor=color_bg, color="#0F172A", 
@@ -883,7 +883,7 @@ def main(page: ft.Page):
         dlg.open = True
         page.update()
 
-    btn_ver_procedimiento = ft.ElevatedButton(
+    btn_ver_procedimiento = ft.Button(
         "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
         on_click=toggle_procedimiento, disabled=True,
         width=465, height=42, bgcolor="#FFFFFF", color="#2563EB",
@@ -997,7 +997,7 @@ def main(page: ft.Page):
             
         page.update()
 
-    btn_calcular = ft.ElevatedButton(
+    btn_calcular = ft.Button(
         "Calcular y Graficar", icon=ft.Icons.CALCULATE_OUTLINED,
         on_click=calcular_int, bgcolor="#2563EB", color=ft.Colors.WHITE,
         height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), on_hover=set_cursor, expand=1
@@ -1077,7 +1077,7 @@ def main(page: ft.Page):
         dlg.open = True
         page.update()
 
-    btn_interactivo_intp = ft.ElevatedButton(
+    btn_interactivo_intp = ft.Button(
         "Ampliar Gráfica", icon=ft.Icons.ZOOM_OUT_MAP, on_click=abrir_grafica_intp_ampliada,
         visible=False, height=35, bgcolor="#F8FAFC", color="#475569", elevation=0,
         style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=6), side=ft.BorderSide(1, "#E2E8F0"))
@@ -1116,7 +1116,7 @@ def main(page: ft.Page):
         dlg_paso_a_paso.open = True
         page.update()
 
-    btn_paso_a_paso = ft.ElevatedButton(
+    btn_paso_a_paso = ft.Button(
         "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
         on_click=abrir_paso_a_paso,
         width=465, height=42, bgcolor="#FFFFFF", color="#2563EB",
@@ -1179,7 +1179,6 @@ def main(page: ft.Page):
             intp_res_chart_container.visible = True
             
             # Generate the new dynamic graph
-            from CalcularIntegralPorPartes import generar_grafica_partes
             fig_graf = generar_grafica_partes(expr, resultado_final_expr, x_sym)
             buf_graf = io.BytesIO()
             fig_graf.savefig(buf_graf, format="png", bbox_inches='tight', transparent=True, dpi=300)
@@ -1224,7 +1223,7 @@ def main(page: ft.Page):
             else: tf.value = (tf.value or "") + append_val
             page.update()
             
-        return ft.ElevatedButton(
+        return ft.Button(
             text, 
             on_click=on_click, 
             bgcolor=color_bg, color="#0F172A", 
@@ -1251,7 +1250,7 @@ def main(page: ft.Page):
         
     btn_toggle_teclado_partes = ft.TextButton("Teclado Matemático Inteligente", icon=ft.Icons.KEYBOARD, on_click=toggle_teclado_partes, style=ft.ButtonStyle(color="#2563EB"))
 
-    btn_calcular_partes = ft.ElevatedButton(
+    btn_calcular_partes = ft.Button(
         "Calcular Integral por Partes", icon=ft.Icons.CALCULATE_OUTLINED,
         on_click=calcular_int_partes, bgcolor="#2563EB", color=ft.Colors.WHITE,
         height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), expand=1
@@ -1344,7 +1343,7 @@ def main(page: ft.Page):
         dlg_paso_a_paso_frac.open = True
         page.update()
 
-    btn_paso_a_paso_frac = ft.ElevatedButton(
+    btn_paso_a_paso_frac = ft.Button(
         "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
         on_click=abrir_paso_a_paso_frac,
         width=465, height=42, bgcolor="#FFFFFF", color="#10B981",
@@ -1438,7 +1437,7 @@ def main(page: ft.Page):
             else: tf.value = (tf.value or "") + append_val
             page.update()
             
-        return ft.ElevatedButton(
+        return ft.Button(
             text, 
             on_click=on_click, 
             bgcolor=color_bg, color="#0F172A", 
@@ -1465,7 +1464,7 @@ def main(page: ft.Page):
         
     btn_toggle_teclado_frac = ft.TextButton("Teclado Matemático", icon=ft.Icons.KEYBOARD, on_click=toggle_teclado_frac, style=ft.ButtonStyle(color="#10B981"))
 
-    btn_calcular_frac = ft.ElevatedButton(
+    btn_calcular_frac = ft.Button(
         "Calcular Integral por Fracciones", icon=ft.Icons.CALCULATE_OUTLINED,
         on_click=calcular_int_frac, bgcolor="#10B981", color=ft.Colors.WHITE,
         height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), expand=1
@@ -1551,7 +1550,7 @@ def main(page: ft.Page):
             fig = cal_alg.generar_grafica_2x2(data["a1"], data["b1"], data["c1"], data["a2"], data["b2"], data["c2"], data["x"], data["y"])
             plt.show()
 
-    btn_interactivo_alg_2x2 = ft.ElevatedButton(
+    btn_interactivo_alg_2x2 = ft.Button(
         "Abrir Gráfico Interactivo", icon=ft.Icons.OPEN_IN_NEW,
         on_click=abrir_interactivo_alg_2x2, visible=False,
         bgcolor="#EA580C", color=ft.Colors.WHITE
@@ -1598,7 +1597,7 @@ def main(page: ft.Page):
             alg_error_2x2.value = f"Error abriendo paso a paso: {str(ex)}"
             e.control.page.update()
 
-    btn_paso_alg_2x2 = ft.ElevatedButton(
+    btn_paso_alg_2x2 = ft.Button(
         "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
         on_click=abrir_paso_alg_2x2,
         width=465, height=42, bgcolor="#FFFFFF", color="#EA580C",
@@ -1703,7 +1702,7 @@ def main(page: ft.Page):
 
         page.update()
 
-    btn_calcular_alg_2x2 = ft.ElevatedButton(
+    btn_calcular_alg_2x2 = ft.Button(
         "Calcular Sistema 2x2", icon=ft.Icons.CALCULATE_OUTLINED,
         on_click=calcular_alg_2x2, bgcolor="#EA580C", color=ft.Colors.WHITE,
         height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), expand=1
@@ -1801,7 +1800,7 @@ def main(page: ft.Page):
             )
             plt.show()
 
-    btn_interactivo_alg_3x3 = ft.ElevatedButton(
+    btn_interactivo_alg_3x3 = ft.Button(
         "Abrir Gráfico Interactivo 3D", icon=ft.Icons.OPEN_IN_NEW,
         on_click=abrir_interactivo_alg_3x3, visible=False,
         bgcolor="#EA580C", color=ft.Colors.WHITE
@@ -1833,7 +1832,7 @@ def main(page: ft.Page):
                     ft.Text("Procedimiento Paso a Paso (Cramer)", weight=ft.FontWeight.W_700, size=16, color="#0F172A"),
                 ], spacing=8),
                 content=ft.Container(
-                    width=550, padding=ft.padding.Padding(0, 0, 0, 15),
+                    width=550, padding=ft.Padding(0, 0, 0, 15),
                     content=ft.Column([build_steps_list(alg_3x3_steps_data, ft.Colors.ORANGE_600, step_pad=5)], tight=True, scroll=ft.ScrollMode.AUTO)
                 ),
                 actions=[
@@ -1849,7 +1848,7 @@ def main(page: ft.Page):
             alg_error_3x3.value = f"Error abriendo paso a paso: {str(ex)}"
             e.control.page.update()
 
-    btn_paso_alg_3x3 = ft.ElevatedButton(
+    btn_paso_alg_3x3 = ft.Button(
         "Ver Procedimiento Paso a Paso", icon=ft.Icons.RECEIPT_LONG,
         on_click=abrir_paso_alg_3x3,
         width=340, height=42, bgcolor="#FFFFFF", color="#EA580C",
@@ -1967,7 +1966,7 @@ def main(page: ft.Page):
 
         page.update()
 
-    btn_calcular_alg_3x3 = ft.ElevatedButton(
+    btn_calcular_alg_3x3 = ft.Button(
         "Calcular Sistema 3x3", icon=ft.Icons.CALCULATE_OUTLINED,
         on_click=calcular_alg_3x3, bgcolor="#EA580C", color=ft.Colors.WHITE,
         height=45, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), expand=1
@@ -2039,8 +2038,8 @@ def main(page: ft.Page):
         btn_alg_2x2.color = "#64748B"
         page.update()
 
-    btn_alg_2x2 = ft.ElevatedButton("Método 2x2", icon=ft.Icons.LOOKS_TWO, on_click=select_2x2, bgcolor="#EA580C", color=ft.Colors.WHITE, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), height=45)
-    btn_alg_3x3 = ft.ElevatedButton("Método 3x3", icon=ft.Icons.LOOKS_3, on_click=select_3x3, bgcolor="#F1F5F9", color="#64748B", style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), height=45)
+    btn_alg_2x2 = ft.Button("Método 2x2", icon=ft.Icons.LOOKS_TWO, on_click=select_2x2, bgcolor="#EA580C", color=ft.Colors.WHITE, style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), height=45)
+    btn_alg_3x3 = ft.Button("Método 3x3", icon=ft.Icons.LOOKS_3, on_click=select_3x3, bgcolor="#F1F5F9", color="#64748B", style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)), height=45)
 
     view_algebra = ft.Container(
         content=ft.Column([
