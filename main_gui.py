@@ -224,18 +224,20 @@ def main(page: ft.Page):
 
     def calcular_trig(e):
         trig_error.value = ""
-        def parse(tf):
+        def parse(tf, nombre):
             val = tf.value.strip()
             if not val: return None
-            try: return float(val)
-            except: return None
+            try:
+                v = float(val)
+                return v
+            except ValueError:
+                raise ValueError(f"Por favor ingresa un número válido en el campo '{nombre}'.")
             
-        ang = parse(trig_angulo)
-        co = parse(trig_co)
-        ca = parse(trig_ca)
-        h = parse(trig_h)
-        
         try:
+            ang = parse(trig_angulo, "Ángulo (°)")
+            co = parse(trig_co, "Cat. Opuesto")
+            ca = parse(trig_ca, "Cat. Adyacente")
+            h = parse(trig_h, "Hipotenusa")
             (r_ang, r_co, r_ca, r_h), razones = calcular_triangulo(ang, co, h, ca)
             trig_res_angulo.value = f"📐 Ángulo: {format_val(r_ang)}°"
             trig_res_co.value = f"📏 Cat. Opuesto: {format_val(r_co)}"

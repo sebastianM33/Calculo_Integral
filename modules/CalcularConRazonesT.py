@@ -17,10 +17,10 @@ def calcular_triangulo(
     # 1. Validaciones básicas de rangos y negatividad
     for nombre, val in [("Cateto Opuesto", co), ("Cateto Adyacente", ca), ("Hipotenusa", h)]:
         if val is not None and val <= 0:
-            raise ValueError(f"El valor de {nombre} debe ser estrictamente mayor que 0.")
+            raise ValueError(f"El {nombre} debe ser un valor positivo mayor que 0.")
             
     if angulo is not None and (angulo <= 0 or angulo >= 90):
-        raise ValueError("El ángulo debe estar estrictamente entre 0 y 90 grados.")
+        raise ValueError("El ángulo agudo debe ser mayor a 0° y menor a 90°.")
 
     # 2. Contar datos disponibles
     datos = {
@@ -32,7 +32,7 @@ def calcular_triangulo(
     presentes = {k: v for k, v in datos.items() if v is not None}
     
     if len(presentes) < 2:
-        raise ValueError("Se requieren al menos 2 datos para calcular el triángulo.")
+        raise ValueError("Debes ingresar al menos 2 datos (por ejemplo: un ángulo y un lado, o dos lados) para calcular el triángulo.")
 
     rad = math.radians(angulo) if angulo is not None else None
     
@@ -56,28 +56,28 @@ def calcular_triangulo(
     elif 'co' in presentes and 'h' in presentes:
         co_calc, h_calc = co, h
         if co >= h:
-            raise ValueError("El cateto opuesto no puede ser mayor o igual a la hipotenusa.")
+            raise ValueError(f"El Cateto Opuesto ({co}) no puede ser mayor o igual a la Hipotenusa ({h}).")
         ca_calc = math.sqrt(h**2 - co**2)
         angulo_calc = math.degrees(math.asin(co / h))
     elif 'ca' in presentes and 'h' in presentes:
         ca_calc, h_calc = ca, h
         if ca >= h:
-            raise ValueError("El cateto adyacente no puede ser mayor o igual a la hipotenusa.")
+            raise ValueError(f"El Cateto Adyacente ({ca}) no puede ser mayor o igual a la Hipotenusa ({h}).")
         co_calc = math.sqrt(h**2 - ca**2)
         angulo_calc = math.degrees(math.acos(ca / h))
     else:
-        raise ValueError("Combinación de datos no soportada.")
+        raise ValueError("La combinación de datos ingresada no permite resolver el triángulo.")
 
     # 4. Validar consistencia con otros datos ingresados
-    tolerancia = 1e-4
+    tolerancia = 1e-3
     if 'angulo' in presentes and not math.isclose(angulo, angulo_calc, abs_tol=tolerancia):
-        raise ValueError(f"Inconsistencia: El ángulo ingresado ({angulo}°) no coincide con el calculado ({round(angulo_calc, 2)}°).")
+        raise ValueError(f"Datos contradictorios: El ángulo ingresado ({angulo}°) no coincide con el calculado ({round(angulo_calc, 2)}°). Solo necesitas ingresar 2 datos para calcular los demás.")
     if 'co' in presentes and not math.isclose(co, co_calc, abs_tol=tolerancia):
-        raise ValueError(f"Inconsistencia: El cateto opuesto ingresado ({co}) no coincide con el calculado ({round(co_calc, 2)}).")
+        raise ValueError(f"Datos contradictorios: El cateto opuesto ingresado ({co}) no coincide con el calculado ({round(co_calc, 2)}). Solo necesitas ingresar 2 datos para calcular los demás.")
     if 'ca' in presentes and not math.isclose(ca, ca_calc, abs_tol=tolerancia):
-        raise ValueError(f"Inconsistencia: El cateto adyacente ingresado ({ca}) no coincide con el calculado ({round(ca_calc, 2)}).")
+        raise ValueError(f"Datos contradictorios: El cateto adyacente ingresado ({ca}) no coincide con el calculado ({round(ca_calc, 2)}). Solo necesitas ingresar 2 datos para calcular los demás.")
     if 'h' in presentes and not math.isclose(h, h_calc, abs_tol=tolerancia):
-        raise ValueError(f"Inconsistencia: La hipotenusa ingresada ({h}) no coincide con la calculada ({round(h_calc, 2)}).")
+        raise ValueError(f"Datos contradictorios: La hipotenusa ingresada ({h}) no coincide con la calculada ({round(h_calc, 2)}). Solo necesitas ingresar 2 datos para calcular los demás.")
 
     # 5. Calcular las 6 razones trigonométricas
     razones = {
